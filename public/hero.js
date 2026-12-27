@@ -1,21 +1,12 @@
-// 캐릭터: 옆모습 원본을 관절별 조각으로 나눈 인형. 자세(숫자 묶음)를 매 순간 부드럽게 이어서 그린다.
-// 좌표는 원본 그림의 픽셀. 원점(0,0)은 두 발 사이 바닥, 오른쪽을 본다.
-const OUT = '#34180e', RIG = {rabbit:{head:[0,243,227,46,96],ear1:[247,108,109,56,50],ear2:[359,69,136,149,3],ribbon:[432,35,81,255,350],torso:[471,275,229,3,275],arm:[750,139,120,100,322]},capy:{hat:[0,155,113,118,3],head:[159,310,260,53,48],ribbon:[473,37,88,308,355],torso:[514,330,247,3,236],arm:[848,104,119,71,293]},owl:{hat:[0,162,104,111,3],head:[166,317,284,63,43],ribbon:[487,39,82,319,355],torso:[530,350,219,3,262],arm:[884,161,172,110,279]}};
-const LOOK = { // cx: 원본에서 몸 중심, gy: 바닥, hip/neck/arm…: 원본 좌표의 관절
-  rabbit: { k: .285, cx: 163, gy: 532, hip: 440, neck: [158, 286], arm: [138, 335], arm2: [222, 345], ear1: [128, 146], ear2: [184, 130], rib: [268, 356], hem: 494, leg: '#fbeee2', far: '#e4d3c6', sleeve: '#f1e3d6', shirt: '#fdf1e6', rest: [80, 60], cuff: '#33496b', w: 40,
-    foot: [92, 32], eye: [[237, 215, 12, 13], [232, 190, 14, 9]], eyeC: '#fbeee3', mark: [237, 212] },
-  capy: { k: .285, cx: 182, gy: 518, hip: 425, neck: [170, 268], arm: [128, 312], arm2: [250, 330], hat: [190, 82], rib: [322, 362], hem: 470, leg: '#a97750', far: '#8d5f40', sleeve: '#efdfca', shirt: '#fff0dc', rest: [-3, 73], cuff: null, w: 46,
-    foot: [98, 36], eye: [[240, 157, 25, 11]], eyeC: '#e5b27f', mark: [240, 157] },
-  owl: { k: .28, cx: 200, gy: 518, hip: 425, neck: [205, 280], arm: [172, 306], arm2: [268, 335], hat: [185, 92], rib: [330, 362], hem: 472, leg: '#ffcb7d', far: '#e0a95c', sleeve: null, rest: [0, 74], cuff: null, w: 24,
-    foot: [92, 30], eye: [[318, 195, 11, 15], [298, 151, 15, 11]], eyeC: '#f9ecdd', mark: [317, 195] },
+// 캐릭터: 그려 둔 그림(달리기 조각, 점프, 슬라이드)을 움직인 뒤 도트로 바꿔 그린다.
+// 원점(0,0)은 두 발 사이 바닥, 오른쪽을 본다.
+const OUT = '#34180e';
+const LOOK = { // k: 발과 걸음의 배율, leg·far: 가까운 발과 먼 발 색, foot: 발 크기
+  rabbit: { k: .285, leg: '#fbeee2', far: '#e4d3c6', foot: [92, 32] },
+  capy: { k: .285, leg: '#a97750', far: '#8d5f40', foot: [98, 36] },
+  owl: { k: .28, leg: '#ffcb7d', far: '#e0a95c', foot: [92, 30] },
 };
-const POSE = { k: 1, x: 0, y: 0, rot: 0, sx: 1, sy: 1, skew: 0, head: 0, hx: 0, hy: 0, ear1: 0, ear2: 0, hat: 0, hatY: 0, arm: 0, ax: 0, arm2: .5, rib: 0, fx: 26, fy: 0, fr: 0, bx: -26, by: 0, br: 0, wing: 0, flap: 0, reach: 0, nx: 0, ny: 74, mx: 0, my: 84, seg: 56, kn: 0, al: 104 }; // seg: 다리 마디 길이, kn: 가까운 다리 무릎을 또렷하게 접기, al: 팔 길이
-const KEYS = Object.keys(POSE);
 const pathOf = (g, col, f, w = 8) => { g.beginPath(); f(g); g.lineJoin = g.lineCap = 'round'; if (w) { g.lineWidth = w * 2; g.strokeStyle = OUT; g.stroke(); } g.fillStyle = col; g.fill(); };
-const tube = (g, col, w, p) => { g.lineJoin = g.lineCap = 'round'; for (const [c, k] of [[OUT, w + 16], [col, w]]) { g.strokeStyle = c; g.lineWidth = k; g.beginPath(); g.moveTo(p[0], p[1]); if (p.length > 4) g.quadraticCurveTo(p[2], p[3], p[4], p[5]); else g.lineTo(p[2], p[3]); g.stroke(); } };
-function piece(g, id, name, px, py, rot, x, y) { // 원본 (px,py)를 축으로 돌려 (x,y)에 놓는다
-  const m = RIG[id][name]; g.save(); g.translate(x, y); g.rotate(rot); g.drawImage(IMG['rig-' + id], m[0], 0, m[1], m[2], m[3] - px, m[4] - py, m[1], m[2]); g.restore();
-}
 function footAt(g, L, id, x, y, r, far) { // 원본의 둥근 발: 발가락 자국까지
   const [w, h] = L.foot, c = far ? L.far : L.leg; g.save(); g.translate(x, y); g.rotate(r); const a = -w * .42, b = w * .58;
   pathOf(g, c, q => { q.moveTo(a + 8, -h + 2); q.quadraticCurveTo(a - 5, -h * .4, a + 10, -5); q.quadraticCurveTo(0, 0, b - 18, -3); q.quadraticCurveTo(b + 4, -5, b - 1, -h * .55); q.quadraticCurveTo(b - 6, -h + 3, b - 26, -h + 3); q.closePath(); }, 7);
@@ -28,41 +19,6 @@ function wing(g, far, flap) { // 기밀이 활공 날개. 어깨(0,0)에서 뒤�
 function bone(x0, y0, x1, y1, a, b) { // 두 마디: 끝점이 정해지면 무릎·팔꿈치가 앞쪽으로 굽는다
   const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, h = d < a + b ? Math.sqrt(Math.max(0, a * a - ((a * a - b * b + d * d) / (2 * d)) ** 2)) : 0; return [h * dy / d, -h * dx / d];
 }
-function limbArm(g, L, id, x, y, tx, ty, far, al = 104) { // 소매와 앞발이 있는 팔. 어깨(x,y)에서 손(tx,ty)까지
-  const m = Math.min(1, al / (Math.hypot(tx, ty) || 1)); tx *= m; ty *= m; const [bx, by] = bone(0, 0, tx, ty, al / 2, al / 2 + 2), ex = tx / 2 - bx, ey = ty / 2 - by, paw = far ? (id === 'rabbit' ? '#efe0d3' : L.far) : L.leg, sl = far ? L.sleeve : L.shirt, f = (a, u, v) => [u + (tx - u) * a, v + (ty - v) * a];
-  g.save(); g.translate(x, y);
-  if (id === 'rabbit' && !far) { g.save(); g.translate(tx, ty); g.rotate(Math.atan2(ty - ey, tx - ex) + 1.4); pathOf(g, '#5d4139', q => q.rect(-22, -40, 44, 74), 6); g.fillStyle = '#fbeee0'; g.fillRect(13, -36, 7, 66); g.restore(); }
-  tube(g, paw, 33, [ex, ey, tx, ty]); if (L.cuff) { const a = f(.42, ex, ey), b = f(.5, ex, ey); g.lineCap = 'butt'; tube(g, L.cuff, 33, [a[0], a[1], b[0], b[1]]); }
-  tube(g, sl, 42, [0, 0, ex * .9, ey * .9]); if (!far) { g.fillStyle = L.shirt; g.beginPath(); g.arc(-ex * .12, -ey * .12, 31, 0, TAU); g.fill(); }
-  g.strokeStyle = OUT; g.lineWidth = 5; const n = Math.atan2(ty - ey, tx - ex); for (const o of [-.35, .35]) { g.beginPath(); g.moveTo(tx + Math.cos(n + o) * 9, ty + Math.sin(n + o) * 9); g.lineTo(tx + Math.cos(n + o) * 19, ty + Math.sin(n + o) * 19); g.stroke(); } g.restore();
-}
-function face(g, L, id, mood) { // 눈만 바꾼다. 평소에는 원본 얼굴 그대로
-  if (!mood) { // 도트로 줄여도 또렷하도록 눈만 살짝 키운다
-    const x = L.mark[0] - L.neck[0], y = L.mark[1] - L.neck[1], E = (c, a, b, u = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x + u, y, a, b, 0, 0, TAU); g.fill(); };
-    if (id === 'rabbit') E(OUT, 11, 16); else if (id === 'capy') { g.fillStyle = OUT; g.fillRect(x - 27, y - 7, 54, 14); } else { E(OUT, 34, 41, -4); E('#fcf4e9', 24, 31, -4); E(OUT, 10, 16, 1); } return;
-  }
-  const C = (x, y) => [x - L.neck[0], y - L.neck[1]]; g.fillStyle = L.eyeC; L.eye.forEach(([x, y, a, b], i) => { if (i && mood === 'blink') return; const [u, v] = C(x, y); g.beginPath(); g.ellipse(u, v, a + 3, b + 3, i ? .25 : 0, 0, TAU); g.fill(); });
-  const [x, y] = C(...L.mark), s = id === 'owl' ? .72 : 1; g.strokeStyle = OUT; g.lineWidth = 12 * s; g.lineCap = g.lineJoin = 'round'; g.beginPath(); const l = (...p) => { g.moveTo(x + p[0] * s, y + p[1] * s); for (let i = 2; i < p.length; i += 2) g.lineTo(x + p[i] * s, y + p[i + 1] * s); };
-  if (mood === 'blink') l(-11, 1, 11, 1); else if (mood === 'happy') { g.moveTo(x - 13 * s, y + 6 * s); g.quadraticCurveTo(x, y - 14 * s, x + 13 * s, y + 6 * s); } else if (mood === 'ouch') l(-11, -12, 10, 0, -11, 12); else { l(-11, -11, 11, 11); l(11, -11, -11, 11); } g.stroke();
-}
-function puppet(g, id, P, mood, turn = 0, flat = false) {
-  const L = LOOK[id], hx = P.x, hy = L.hip - L.gy + P.y, X = x => x - L.cx, Y = y => y - L.hip; // 엉덩이 기준
-  g.save(); g.scale(L.k * P.k, L.k * P.k); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  if (turn) { g.translate(0, -190); g.rotate(turn); g.translate(0, 190); }
-  const body = f => { g.save(); g.translate(hx, hy); g.rotate(P.rot); g.transform(P.sx, 0, P.skew, P.sy, 0, 0); f(); g.restore(); };
-  const c = Math.cos(P.rot), s = Math.sin(P.rot), w = (x, y) => [hx + x * c - y * s, hy + x * s + y * c]; // 몸 좌표 → 바깥 좌표
-  const rel = (x, y) => [x * c + y * s, y * c - x * s]; // 바깥 방향 → 몸 방향
-  const leg = (fx, fy, fr, far) => { const h = w(far ? -30 : 22, L.hem - L.hip - 44), a = [fx, fy - L.foot[1] * .8], dx = a[0] - h[0], dy = a[1] - h[1], [kx, ky] = bone(h[0], h[1], a[0], a[1], P.seg, P.seg); if (!far && P.kn > .5) { const k = [(h[0] + a[0]) / 2 + kx, (h[1] + a[1]) / 2 + ky]; g.lineJoin = g.lineCap = 'round'; for (const [q, v] of [[OUT, L.w + 16], [L.leg, L.w]]) { g.strokeStyle = q; g.lineWidth = v; g.beginPath(); g.moveTo(h[0], h[1]); g.lineTo(k[0], k[1]); g.lineTo(a[0], a[1]); g.stroke(); } } else tube(g, far ? L.far : L.leg, L.w, [h[0], h[1], (h[0] + a[0]) / 2 + kx * 1.5, (h[1] + a[1]) / 2 + ky * 1.5, a[0], a[1]]); footAt(g, L, id, fx, fy, fr, far); };
-  const head = () => { const n = w(X(L.neck[0]) * P.sx, Y(L.neck[1]) * P.sy); g.save(); g.translate(n[0] + P.hx, n[1] + P.hy); g.rotate(P.head + P.rot * .0); const q = (nm, p, r, dy = 0) => piece(g, id, nm, p[0], p[1], r, p[0] - L.neck[0], p[1] - L.neck[1] + dy);
-    if (id === 'rabbit') q('ear2', L.ear2, P.ear2); if (id === 'owl') q('hat', L.hat, P.hat, P.hatY); q('head', L.neck, 0); if (id === 'rabbit') q('ear1', L.ear1, P.ear1); if (id === 'capy') q('hat', L.hat, P.hat, P.hatY); face(g, L, id, mood); g.restore(); };
-  const arm2 = () => body(() => { g.translate(X(L.arm2[0]), Y(L.arm2[1])); if (id === 'owl') { if (P.wing > .02) { g.save(); g.scale(-P.wing, P.wing); g.rotate(.35); wing(g, true, P.flap); g.restore(); } else { g.rotate(Math.atan2(P.my, P.mx) - Math.PI / 2 - P.rot); g.scale(Math.min(1.2, P.al / 104), P.al / 104); pathOf(g, '#94643f', q => { q.moveTo(-26, -6); q.quadraticCurveTo(-34, 52, -8, 88); q.quadraticCurveTo(4, 98, 12, 84); q.quadraticCurveTo(28, 82, 26, 60); q.quadraticCurveTo(40, 20, 22, -8); q.closePath(); }); } return; }
-    const u = rel(P.mx, P.my); limbArm(g, L, id, 0, 0, u[0], u[1], true, P.al); });
-  const torso = () => body(() => { g.save(); g.translate(X(L.rib[0]), Y(L.rib[1])); g.restore(); piece(g, id, 'torso', L.cx, L.hip, 0, 0, 0); piece(g, id, 'ribbon', L.rib[0], L.rib[1], P.rib, X(L.rib[0]), Y(L.rib[1])); });
-  const arm = () => body(() => { if (id === 'owl' && P.wing > .02) { g.translate(X(190), Y(330)); g.scale(P.wing, P.wing); wing(g, false, P.flap); } else if (id === 'capy' && P.reach > .3) { const u = rel(P.nx, P.ny); limbArm(g, L, id, X(L.arm[0]), Y(L.arm[1]), u[0], u[1], false); } else piece(g, id, 'arm', L.arm[0], L.arm[1], P.arm, X(L.arm[0]) + P.ax, Y(L.arm[1])); });
-  arm2(); leg(P.bx, P.by, P.br, true); leg(P.fx, P.fy, P.fr, false);
-  if (flat) { torso(); arm(); head(); } else { head(); torso(); arm(); }
-  g.restore();
-}
 /* ---------- 점프·슬라이드: 그림 한 장을 통째로 ---------- */
 // k: 달릴 때와 머리 크기가 같아지는 배율, x·y: 바닥 가운데에서 밀어 놓는 정도
 const SHOT = { rabbit: { slide: [.3, 6, 4], jump: [.41, 0, 0] }, capy: { slide: [.3, 8, 4], jump: [.425, 0, 0] }, owl: { slide: [.305, 8, 4], jump: [.41, 0, 0] } };
@@ -72,43 +28,52 @@ function shot(g, id, kind, rot, sx, sy, dx = 0, dy = 0, turn = 0) { // 발밑을
 }
 function artSlide(g, id, t, e) { const v = Math.sin(t * 26), k = (1 - Math.min(1, e / .13)) ** 2; shot(g, id, 'slide', .26 * k + v * .008, 1 - k * .16, 1 + k * .2 + v * .012, -10 * k, -6 * k); } // 몸을 던지며 눕고, 달리는 진동으로 살짝 떨린다
 function artJump(g, id, vy, t, turn) { const u = Math.max(-1, Math.min(1, vy / 700)), a = Math.abs(u); shot(g, id, 'jump', -u * .13 + Math.sin(t * 12) * .015, 1 - a * .05, 1 + a * .06, 0, 0, turn); } // 오를 때는 젖히고 내려올 때는 앞으로
-/* ---------- 동작 ---------- */
-const wav = Math.sin, STEP = 30, STRIDE = { rabbit: 86, capy: 76, owl: 78 }; // STEP: 걸음 위상 1라디안에 달리는 거리
-const MOVE = {
-  run(p, t, id) { // 디딘 발은 땅과 같은 속도로 뒤로 밀리고(미끄러지지 않게), 두 발 사이에는 몸이 떠오른다
+/* ---------- 걸음 ---------- */
+const STEP = 30, STRIDE = { rabbit: 86, capy: 76, owl: 78 }; // STEP: 걸음 위상 1라디안에 달리는 거리
+function gait(p, id) { // 한 발의 [앞뒤, 높이, 기울기]. 디딘 발은 땅과 같은 속도로 뒤로 밀린다(미끄러지지 않게)
     const st = STRIDE[id], d = 2 * st * LOOK[id].k / (TAU * STEP), foot = a => {
       const u = ((a / TAU) % 1 + 1) % 1; if (u < d) { const v = u / d; return [st * (1 - 2 * v), 0, v < .15 ? -.2 * (1 - v / .15) : v > .6 ? (v - .6) * 1.3 : 0]; }
       const v = (u - d) / (1 - d) * 4, i = Math.min(3, v | 0), f = v - i, K = q => { const [A, B, C, D] = [q[Math.max(0, i - 1)], q[i], q[i + 1], q[Math.min(4, i + 2)]]; return .5 * (2 * B + (C - A) * f + (2 * A - 5 * B + 4 * C - D) * f * f + (3 * B - A - 3 * C + D) * f * f * f); };
       return [K([-st, -st * 1.08, -st * .2, st * .8, st]), Math.min(0, K([0, -46, -60, -36, 0])), K([.52, 1.3, .85, -.05, -.2])];
-    }, A = foot(p), B = foot(p + Math.PI), low = Math.cos(2 * (p - Math.PI * d)), lag = Math.cos(2 * (p - Math.PI * d) - .9), c = Math.cos(p - Math.PI * d);
-    return { x: 2, y: -25 + low * 14, rot: .17 - low * .02, sy: 1 - low * .035, sx: 1 + low * .03, skew: -.025 * lag, head: .01 + lag * .03, hy: lag * 6, hx: 8, ear1: -.16 + lag * .16, ear2: -.14 + Math.cos(2 * (p - Math.PI * d) - 1.2) * .11, hat: lag * .04, hatY: -4 + lag * 5, arm: (id === 'rabbit' ? .11 : .08) * c, reach: id === 'capy' ? 1 : 0, nx: -8 - c * 56, ny: 58 - Math.abs(c) * 14, mx: 18 + c * 54, my: 50 - Math.max(0, c) * 34, rib: .45 + lag * .28, fx: A[0], fy: A[1], fr: A[2], bx: B[0], by: B[1], br: B[2] };
-  },
-  push: (p, t, id) => ({ x: 8, y: -30, rot: .2, sy: 1.08, sx: .95, head: -.12, hy: 6, hx: 6, ear1: -.34, ear2: -.26, hatY: 4, reach: 1, nx: -58, ny: 48, mx: -20, my: 74, rib: -.1, arm: .1, fx: -14, fy: 8, fr: .8, bx: -56, by: 4, br: 1 }), // 박차기
-  up: (p, t, id) => ({ x: 2, y: -40, rot: .02, sy: 1.05, sx: .97, head: -.06, hy: 3, hx: 4, ear1: -.26, ear2: -.18, reach: id === 'capy' ? 1 : 0, nx: -34, ny: 66, mx: 52, my: 48, arm: -.1, rib: -.1, fx: 58, fy: -66, fr: .2, bx: -18, by: 8, br: .95 }), // 한쪽 무릎을 끌어올리고 반대 다리는 쭉
-  top: (p, t, id) => ({ y: -26, rot: .12, head: .02, hy: -2, ear1: .02, ear2: 0, hatY: -4, reach: 1, nx: -78, ny: 4, mx: 82, my: -2, rib: -.5, wing: .72, flap: -.1, fx: 66, fy: -34, fr: .1, bx: -10, by: -24, br: .6 }), // 팔을 벌리고 웅크리기
-  fall: (p, t, id) => ({ y: -40, rot: .03 + wav(t * 14) * .012, sy: 1.04, sx: .98, head: .1, hy: -8, ear1: .3 + wav(t * 16) * .06, ear2: .1 + wav(t * 16 + 1) * .04, hat: .06, hatY: -10, reach: 1, nx: -56 + wav(t * 15) * 5, ny: -76, mx: 62, my: -80 + wav(t * 15 + 1) * 5, rib: -2.3 + wav(t * 15) * .15, wing: .85, flap: .85 + wav(t * 15) * .15, skew: -.03, fx: 56, fy: -56, fr: .25, bx: -8, by: 8, br: .8 }), // 두 팔을 들고 한 발부터 디딜 준비
-  land: () => ({ x: 4, y: 26, rot: .3, sy: .93, sx: 1.05, head: .04, hy: 16, hx: 10, ear1: .2, ear2: .06, hatY: 4, reach: 1, nx: -52, ny: 42, mx: 44, my: 52, rib: .3, arm: .1, fx: 58, fy: 0, bx: -62, by: -6, br: .55 }), // 한쪽 무릎으로 받아내기
-  kick: (p, t, id) => ({ k: .95, x: 20, y: -4, rot: -.55, sx: .95, head: -.2, hx: 6, hy: 6, ear1: -.3, ear2: -.35, mx: 96, my: -60, al: 130, rib: .4, arm: .2, seg: 84, kn: 1, fx: 104, fy: -40, fr: -.1, bx: 206, by: -30, br: -.7 }), // 앞발을 차 넣으며 주저앉기
-  spin: (p, t, id) => ({ y: 16, rot: .3, sy: .93, sx: 1.04, head: .3, hx: 12, hy: 26, ear1: -.4, ear2: -.3, arm: -.05, arm2: -1.2, rib: .5, fx: 52, fy: -48, fr: .3, bx: 2, by: -40, br: .5 }),
-  slide: (p, t, id) => { // 야구 슬라이딩: 몸은 뒤로 낮게, 얼굴은 비스듬히 앞을 보고, 한 다리는 쭉 뻗고 한 다리는 무릎을 세워 접는다
-    const v = wav(t * 26), w = wav(t * 19 + 1), S = { rabbit: { k: .92, y: -8, rot: -1.12, sx: .86, head: -.5, hx: 4, hy: 10, fx: 112, fy: -4, bx: 296, mx: 124, my: -92, al: 158 }, capy: { k: .84, y: -26, rot: -1.1, sx: .76, head: -.5, hx: 2, hy: 14, fx: 126, fy: -4, bx: 312, mx: 176, my: -74, al: 190 }, owl: { k: .84, y: -20, rot: -1.1, sx: .78, head: -.46, hx: -2, hy: 14, fx: 122, fy: -4, bx: 306, mx: 150, my: -96, al: 165 } }[id];
-    return { ...S, x: 24, y: S.y + v * 2, head: S.head + w * .02, ear1: -.5 + v * .08, ear2: -.6 + w * .07, hat: -.1 + v * .03, hatY: 2, arm: .42, my: S.my + v * 6, rib: 1 + v * .2, seg: 104, kn: 1, fr: .1, by: -20 + v * 2, br: -1 };
-  },
-  glide: (p, t) => ({ y: -10 + wav(t * 7) * 6, rot: .42, head: .1, hx: 8, hy: 6, hat: -.05, rib: .9 + wav(t * 14) * .15, wing: 1, flap: wav(t * 9) * .75, arm2: 0, fx: -52, fy: -34, fr: .9, bx: -88, by: -44, br: 1 }),
-  hurt: (p, t, id) => ({ x: -6, y: -8, rot: -.24, head: -.08 + wav(t * 40) * .03, hx: -4, hy: 2, ear1: .2, ear2: .1, hat: -.08, hatY: -6, arm: id === 'capy' ? -1 : -.28, arm2: -2, rib: -.6, fx: 56, fy: -30, fr: -.5, bx: -8, by: -4 }),
-  down: (p, t) => ({ y: 0, rot: -.1, head: -.1, hx: 0, hy: 6, ear1: -.1, ear2: -.05, hat: -.18, hatY: -5, arm: .12, arm2: -1.3, rib: -.2, fx: 48, fy: -20, fr: -.4, bx: -4, by: -8, br: -.2 }),
+    }; return [foot(p), foot(p + Math.PI)];
+}
+/* ---------- 달리기: 몸·앞팔·뒷팔 조각과 땅을 딛는 발 ---------- */
+// 좌표는 달리는 원본 그림의 픽셀(조각은 .8배로 저장). gy: 바닥, cx: 몸 중심, hem: 옷자락 끝, top: 귀·인삼·모자가 흔들리는 경계
+const RUNP = {"rabbit":{"body":[0,236,350,117,24],"arm1":[240,61,82,107,249],"arm2":[305,47,71,377,278]},"capy":{"body":[0,270,320,92,525],"arm1":[274,68,82,88,699],"arm2":[346,46,68,382,733]},"owl":{"body":[0,283,321,97,1002],"arm1":[287,112,85,69,1206]}}, RUNL = {
+  rabbit: { k: .328, cx: 270, gy: 486, hem: 440, top: 140, a1: [176, 300], a2: [380, 335], hip: [212, 338], w: 46, thigh: '#3c4b60' },
+  capy: { k: .34, cx: 262, gy: 950, hem: 895, top: 598, a1: [168, 765], a2: [384, 785], hip: [196, 330], w: 40, thigh: null },
+  owl: { k: .328, cx: 262, gy: 1436, hem: 1376, top: 1078, a1: [196, 1246], a2: null, hip: [206, 330], w: 34, thigh: '#a87554' },
 };
-const pose = (m, p, t, id) => { const M = MOVE[m](p, t, id), a = M.arm2 ?? .5, L = LOOK[id]; return { ...POSE, nx: L.rest[0], ny: L.rest[1], mx: -Math.sin(a) * 84, my: Math.cos(a) * 84, ...M }; };
-function posePuppet(g, x, y) { // 지금 상태 → 자세. 앞 자세에서 이어지도록 섞는다
-  const id = R.id, A = R.anim ||= { t: clock, P: null }, t = clock; let m = 'run', q = 26, mood = (t * .31 % 1) > .965 ? 'blink' : '', turn = 0;
-  if (R.dying) { m = R.dying < .22 ? 'hurt' : 'down'; q = 12; mood = R.dying < .22 ? 'ouch' : 'dizzy'; const e = Math.min(1, Math.max(0, (R.dying - .1) / .4)); turn = -1.5 * (1 - (1 - e) ** 3); }
-  else if (R.gliding) { m = 'glide'; q = 16; } else if (R.inv > 1.3 && R.burn <= 0) { m = 'hurt'; mood = 'ouch'; }
-  else if (!R.ground) { if (R.jumps > 1 && R.vy > 40) { m = 'spin'; mood = 'happy'; const e = 1 - Math.min(1, (R.vy - 40) / 820); turn = TAU * e * e * (3 - 2 * e); } else m = R.vy > 800 && R.jumps < 2 ? 'push' : R.vy > 240 ? 'up' : R.vy > -170 ? 'top' : 'fall'; q = m === 'push' ? 40 : m === 'up' ? 22 : 14; }
-  else if (R.slide) { A.in ??= t; m = t - A.in < .07 ? 'kick' : 'slide'; q = 30; mood = ''; } else if (R.squash > .05 || t - A.out < .1) { m = 'land'; q = 32; }
-  if (A.in != null && !(R.slide && R.ground)) { A.in = null; A.out = t; }
-  const T = pose(m, R.cam / STEP, t, id), dt = Math.max(0, t - A.t); A.t = t; if (R.burn > 0 && !mood) mood = 'happy';
-  if (!A.P) A.P = T; else { const f = 1 - Math.exp(-dt * (m === A.m && m === 'run' && t - A.at > .16 ? 400 : q)); for (const k of KEYS) A.P[k] += (T[k] - A.P[k]) * f; } if (A.m !== m) { A.m = m; A.at = t; }
-  g.save(); g.translate(x, y); if (turn && R.dying) { const L = LOOK[id], e = -turn / 1.5; g.translate(0, (id === 'rabbit' ? 66 : 62) * L.k * e); } if (m === 'slide' || m === 'kick') artSlide(g, id, t, t - A.in); else if (['push', 'up', 'top', 'fall', 'spin'].includes(m)) artJump(g, id, R.vy, t, turn); else puppet(g, id, A.P, mood, turn); g.restore();
+function runner(g, id, S) { // S: { x, y, rot, sx, sy, a1, a2, lag, feet: [먼 발, 가까운 발], wing }
+  const L = LOOK[id], T = RUNL[id], M = RUNP[id], im = IMG[id + '-run'], c = Math.cos(S.rot), s = Math.sin(S.rot), q = 1 / .8;
+  g.save(); g.scale(T.k, T.k); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  const X = x => x - T.cx, Y = y => y - T.hem, at = (x, y) => [S.x + X(x) * S.sx * c - Y(y) * S.sy * s, T.hem - T.gy + S.y + X(x) * S.sx * s + Y(y) * S.sy * c];
+  const body = f => { g.save(); g.translate(S.x, T.hem - T.gy + S.y); g.rotate(S.rot); g.scale(S.sx, S.sy); f(); g.restore(); };
+  const part = (n, y0 = 0, y1 = 1e9) => { const m = M[n], t = Math.max(0, (y0 - m[4]) * .8), b = Math.min(m[2], (y1 - m[4]) * .8); if (b > t) g.drawImage(im, m[0], t, m[1], b - t, X(m[3]), Y(m[4] + t * q), m[1] * q, (b - t) * q); };
+  const swing = (n, p, r) => { g.save(); g.translate(X(p[0]), Y(p[1])); g.rotate(r); g.translate(-X(p[0]), -Y(p[1])); part(n); g.restore(); };
+  const leg = (f, i) => { const h = at(T.hip[i], T.hem - 26), a = [f[0], f[1] - L.foot[1] * .7], [kx, ky] = bone(h[0], h[1], a[0], a[1], 44, 44); g.lineJoin = g.lineCap = 'round'; for (const [col, w] of [[OUT, T.w + 16], [T.thigh || (i ? L.leg : L.far), T.w]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(h[0], h[1]); g.quadraticCurveTo((h[0] + a[0]) / 2 + kx * 1.6, (h[1] + a[1]) / 2 + ky * 1.6, a[0], a[1]); g.stroke(); } footAt(g, L, id, f[0], f[1], f[2], !i); };
+  if (T.a2) body(() => swing('arm2', T.a2, S.a2)); else if (S.wing) body(() => { g.translate(X(350), Y(1250)); g.scale(-1, 1); g.rotate(.35); wing(g, true, S.flap); });
+  leg(S.feet[0], 1); leg(S.feet[1], 0);
+  body(() => { part('body', T.top); g.save(); g.translate(0, Y(T.top)); g.transform(1, 0, S.lag, 1 + S.lag * .3, 0, 0); g.translate(0, -Y(T.top)); part('body', 0, T.top + 1.5); g.restore(); if (S.wing) { g.translate(X(200), Y(1250)); wing(g, false, S.flap); } else swing('arm1', T.a1, S.a1); });
+  g.restore();
+}
+function drawRun(g, id, p) {
+  const [F, B] = gait(p, id), r = LOOK[id].k / RUNL[id].k, d = 2 * STRIDE[id] * LOOK[id].k / (TAU * STEP), a = p - Math.PI * d, low = Math.cos(2 * a), lag = Math.cos(2 * a - .9), c = Math.cos(a);
+  runner(g, id, { x: 0, y: -22 + low * 11, rot: .05 + c * .025, sx: 1 + low * .022, sy: 1 - low * .03, a1: c * .24, a2: -c * .26, lag: .05 + lag * .07, feet: [[B[0] * r - 4, B[1] * r, B[2]], [F[0] * r + 4, F[1] * r, F[2]]] });
+}
+const drawLand = (g, id, e) => { const k = 1 - Math.min(1, e / .16); runner(g, id, { x: 4, y: -10 + k * 20, rot: .07 + k * .06, sx: 1 + k * .07, sy: 1 - k * .11, a1: .3 * k, a2: -.3 * k, lag: -.12 * k, feet: [[-52, 0, .3], [50, 0, 0]] }); };
+const drawGlide = (g, id, t) => runner(g, id, { x: 0, y: -14 + Math.sin(t * 7) * 6, rot: .2, sx: 1, sy: 1, a1: 0, a2: 0, lag: .1 + Math.sin(t * 14) * .03, wing: true, flap: Math.sin(t * 9) * .75, feet: [[-46, -30, .7], [-86, -34, .8]] });
+/* ---------- 상태에 맞는 동작 고르기 ---------- */
+function poseHero(g, x, y) {
+  const id = R.id, A = R.anim ||= {}, t = clock; let turn = 0; g.save(); g.translate(x, y);
+  if (R.slide && R.ground && !R.dying) A.in ??= t; else if (A.in != null) { A.in = null; A.out = t; }
+  if (R.dying) { const e = Math.min(1, Math.max(0, (R.dying - .1) / .4)); turn = -1.5 * (1 - (1 - e) ** 3); g.translate(0, -turn * 13); shot(g, id, 'jump', -.1, 1, 1, 0, 0, turn); }
+  else if (R.gliding) drawGlide(g, id, t);
+  else if (R.inv > 1.3 && R.burn <= 0) shot(g, id, 'jump', -.24 + Math.sin(t * 40) * .02, 1, 1); // 부딪혀 뒤로 젖혀짐
+  else if (!R.ground) { if (R.jumps > 1 && R.vy > 40) { const e = 1 - Math.min(1, (R.vy - 40) / 820); turn = TAU * e * e * (3 - 2 * e); } artJump(g, id, R.vy, t, turn); A.air = t; }
+  else if (R.slide) artSlide(g, id, t, t - A.in);
+  else { const e = t - Math.max(A.air ?? -9, A.out ?? -9); if (e < .11) drawLand(g, id, e); else drawRun(g, id, R.cam / STEP); }
+  g.restore();
 }
 
 /* ---------- 도트로 굽기 ---------- */
@@ -131,8 +96,8 @@ function toDots(id, src, c) {
   }
   g.putImageData(out, 0, 0);
 }
-function drawPuppet(g, x, y) { // 초당 24장으로 끊어 도트 애니메이션답게
-  const A = R.anim ||= { t: clock, P: null }, f = Math.floor(clock * FPS); if (!A.cv) A.cv = Object.assign(document.createElement('canvas'), { width: DW, height: DH });
-  if (A.f !== f) { A.f = f; bigG.setTransform(1, 0, 0, 1, 0, 0); bigG.clearRect(0, 0, big.width, big.height); const s = HS / PX; bigG.setTransform(s, 0, 0, s, 0, 0); posePuppet(bigG, DX * PX, DY * PX); toDots(R.id, bigG.getImageData(0, 0, big.width, big.height).data, A.cv); }
+function drawFrame(g, x, y) { // 초당 24장으로 끊어 도트 애니메이션답게
+  const A = R.anim ||= {}, f = Math.floor(clock * FPS); if (!A.cv) A.cv = Object.assign(document.createElement('canvas'), { width: DW, height: DH });
+  if (A.f !== f) { A.f = f; bigG.setTransform(1, 0, 0, 1, 0, 0); bigG.clearRect(0, 0, big.width, big.height); const s = HS / PX; bigG.setTransform(s, 0, 0, s, 0, 0); poseHero(bigG, DX * PX, DY * PX); toDots(R.id, bigG.getImageData(0, 0, big.width, big.height).data, A.cv); }
   g.imageSmoothingEnabled = false; g.drawImage(A.cv, snap(x) - DX * PX, snap(y) - DY * PX, DW * PX, DH * PX);
 }

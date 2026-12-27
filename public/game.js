@@ -193,7 +193,7 @@ function step(dt) {
 }
 
 /* ---------- 그리기 ---------- */
-function drawHero(x, y) { if (R.inv > 0 && R.inv < 1.25 && R.burn <= 0 && Math.floor(R.inv * 12) % 2) g.globalAlpha = .45; drawPuppet(g, x, y); g.globalAlpha = 1; }
+function drawHero(x, y) { if (R.inv > 0 && R.inv < 1.25 && R.burn <= 0 && Math.floor(R.inv * 12) % 2) g.globalAlpha = .45; drawFrame(g, x, y); g.globalAlpha = 1; }
 function heroProps(x, y) { // 캐릭터 둘레의 도트 효과
   if (R.slide && R.ground && !R.dying) { // 슬라이딩: 뒤로 흐르는 속도선과 앞발에서 튀는 흙먼지
     for (const i of [0, 1, 2, 3]) box(g, '#ffffffcc', snap(x - 84 - (clock * 260 + i * 37) % 90), snap(y - 18 - i * 21), 26 + i % 2 * 22, 4);
@@ -336,7 +336,7 @@ function loop(t) {
 function thumb(c, k) { const t = c.getContext('2d'); t.setTransform(1 / PX, 0, 0, 1 / PX, 0, 0); t.imageSmoothingEnabled = false; const s = STAGES[k].thumb[0] * 2; t.translate(0, -90); drawStage(t, k, s, 300, 216, 300, 1); drawGround(t, k, s, 0, 300, 216); t.setTransform(1, 0, 0, 1, 0, 0); }
 (async () => {
   renderPick(); resize(); addEventListener('resize', () => { resize(); still = 0; if (ready && mode !== 'run') draw(); });
-  const load = (k, f) => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = 'img/' + f; IMG[k] = i; }), imgs = Object.keys(CHARS).flatMap(k => [load(k + '-front', k + '-front.webp'), load('rig-' + k, 'rig-' + k + '.webp'), load(k + '-slide', k + '-slide.webp'), load(k + '-jump', k + '-jump.webp')]);
+  const load = (k, f) => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = 'img/' + f; IMG[k] = i; }), imgs = Object.keys(CHARS).flatMap(k => [load(k + '-front', k + '-front.webp'), load(k + '-slide', k + '-slide.webp'), load(k + '-jump', k + '-jump.webp'), load(k + '-run', k + '-run.webp')]);
   await Promise.race([Promise.all([document.fonts.load('24px Galmuri11', '가'), document.fonts.load('bold 24px Galmuri11', '가'), document.fonts.load('30px Jua', '이슈한의원오늘의처방')]).catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
   await Promise.all(imgs); paintTitle(); buildCommon(); ready = true; draw(); document.body.classList.add('ready');
   for (const k of ORDER) { await new Promise(r => setTimeout(r, 40)); buildStage(k); thumb($('stage-' + k).firstChild, k); }
