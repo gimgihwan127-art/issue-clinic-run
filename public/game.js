@@ -222,7 +222,7 @@ function drawWorld() { // 저해상도 캔버스(g)에 한 장면
   for (const o of R.obs) {
     const ox = o.x - cam; if (ox > VW + 120) continue; const p = o.k === 'rumor' ? RUMOR[clock * 6 & 1] : OBS[o.st][o.k], y = o.k === 'rumor' ? GY - o.y + Math.sin(clock * 6 + o.y) * 4 : GY;
     if (o.dead) { g.save(); g.translate(ox + o.dead * 700, y - o.dead * 520); g.rotate(o.dead * 9); g.globalAlpha = Math.max(0, 1 - o.dead * 1.8); g.drawImage(p.c, -p.ox, -p.oy, p.w, p.h); g.restore(); g.globalAlpha = 1; continue; }
-    if (o.hit) g.globalAlpha = .5; if (o.k === 'low' || o.k === 'tall') { const a = g.globalAlpha; g.globalAlpha = a * .4; put(g, MISC.shadow, ox + 4, GY + 6); g.globalAlpha = a; } put(g, p, ox, o.k === 'hang' ? y - 12 : y); g.globalAlpha = 1;
+    if (o.hit) g.globalAlpha = .5; if (o.k === 'low' || o.k === 'tall') { const a = g.globalAlpha; g.globalAlpha = a * .4; put(g, MISC.shadow, ox + 4, GY + 6); g.globalAlpha = a; } put(g, p, ox, o.k === 'hang' ? y - 16 : y); g.globalAlpha = 1;
   }
   for (const i of R.items) { const ix = i.x - cam; if (ix < VW + 40) put(g, ITEMS[i.k], ix, GY - i.y + Math.sin(clock * 5 + i.x * .02) * 4); }
   const hy = GY - R.y; if (R.y > -5) { g.globalAlpha = Math.max(.15, .5 - R.y / 700); put(g, MISC.shadow, R.px, GY + 8); g.globalAlpha = 1; }
