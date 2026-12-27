@@ -195,6 +195,10 @@ function step(dt) {
 /* ---------- 그리기 ---------- */
 function drawHero(x, y) { if (R.inv > 0 && R.inv < 1.25 && R.burn <= 0 && Math.floor(R.inv * 12) % 2) g.globalAlpha = .45; drawPuppet(g, x, y); g.globalAlpha = 1; }
 function heroProps(x, y) { // 캐릭터 둘레의 도트 효과
+  if (R.slide && R.ground && !R.dying) { // 슬라이딩: 뒤로 흐르는 속도선과 앞발에서 튀는 흙먼지
+    for (const i of [0, 1, 2, 3]) box(g, '#ffffffcc', snap(x - 84 - (clock * 260 + i * 37) % 90), snap(y - 18 - i * 21), 26 + i % 2 * 22, 4);
+    for (const i of [0, 1, 2, 3, 4]) { const u = (clock * 3.2 + i * .2) % 1, w = snap(6 + Math.sin(u * Math.PI) * 14); box(g, i % 2 ? '#fff6e0dd' : '#e6cfa8dd', snap(x + 88 - u * 170), snap(y - 4 - Math.sin(u * 2.4) * (14 + i * 5) - w / 2), w, w); }
+  }
   if (R.gliding) for (const i of [0, 1, 2]) box(g, '#ffffff', snap(x - 96 - (clock * 90 + i * 30) % 60), snap(y - 40 - i * 30), 32, 4);
   if (R.shield) { put(g, MISC.ring, x, y - 72); put(g, ITEMS.shield, x + 66, y - 146 + Math.sin(clock * 5) * 4); }
   if (R.magnet > 0 && (R.magnet > 2 || Math.floor(R.magnet * 6) % 2)) put(g, ITEMS.magnet, x - 70, y - 146 + Math.sin(clock * 5 + 1) * 4);
