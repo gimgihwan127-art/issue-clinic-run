@@ -11,14 +11,11 @@ npm run dev
 
 ## 배포 (Cloudflare)
 
-처음 한 번은 D1 데이터베이스를 만들고 표를 준비합니다.
-
 ```bash
-npx wrangler deploy
-npx wrangler d1 migrations apply DB --remote
+npm run deploy
 ```
 
-이후에는 `npm run deploy`만 하면 됩니다.
+랭킹용 D1 데이터베이스는 첫 배포 때, 표는 첫 요청 때 자동으로 만들어집니다.
 
 ## 조작
 

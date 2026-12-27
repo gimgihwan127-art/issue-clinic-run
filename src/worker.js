@@ -26,10 +26,19 @@ async function save(req, env) {
   return json({ ok: true });
 }
 
+// 첫 요청에서 표를 스스로 만든다. 배포 뒤 따로 할 일이 없다.
+const SETUP = [
+  `CREATE TABLE IF NOT EXISTS scores (uid TEXT NOT NULL, n TEXT NOT NULL, c TEXT NOT NULL, s INTEGER NOT NULL, d INTEGER NOT NULL, i INTEGER NOT NULL, m TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, n, c))`,
+  ...['s', 'd', 'i'].map(k => `CREATE INDEX IF NOT EXISTS scores_${k} ON scores (c, ${k} DESC)`),
+];
+let ready = null;
+const setup = env => ready ||= env.DB.batch(SETUP.map(q => env.DB.prepare(q))).catch(e => { ready = null; throw e; });
+
 export default {
   async fetch(req, env) {
     if (new URL(req.url).pathname !== '/api/scores') return json({ error: 'not found' }, 404);
     try {
+      await setup(env);
       if (req.method === 'GET') return await list(req, env);
       if (req.method === 'POST') return await save(req, env);
       return json({ error: 'method' }, 405);
