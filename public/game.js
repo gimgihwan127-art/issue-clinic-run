@@ -336,7 +336,7 @@ function loop(t) {
 function thumb(c, k) { const t = c.getContext('2d'); t.setTransform(1 / PX, 0, 0, 1 / PX, 0, 0); t.imageSmoothingEnabled = false; const s = STAGES[k].thumb[0] * 2; t.translate(0, -90); drawStage(t, k, s, 300, 216, 300, 1); drawGround(t, k, s, 0, 300, 216); t.setTransform(1, 0, 0, 1, 0, 0); }
 (async () => {
   renderPick(); resize(); addEventListener('resize', () => { resize(); still = 0; if (ready && mode !== 'run') draw(); });
-  const load = (k, f) => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = 'img/' + f; IMG[k] = i; }), imgs = Object.keys(CHARS).flatMap(k => [load(k + '-front', k + '-front.webp'), load('rig-' + k, 'rig-' + k + '.webp')]);
+  const load = (k, f) => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = 'img/' + f; IMG[k] = i; }), imgs = Object.keys(CHARS).flatMap(k => [load(k + '-front', k + '-front.webp'), load('rig-' + k, 'rig-' + k + '.webp'), load('twist-' + k, 'twist-' + k + '.webp')]);
   await Promise.race([Promise.all([document.fonts.load('24px Galmuri11', '가'), document.fonts.load('bold 24px Galmuri11', '가'), document.fonts.load('30px Jua', '이슈한의원오늘의처방')]).catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
   await Promise.all(imgs); paintTitle(); buildCommon(); ready = true; draw(); document.body.classList.add('ready');
   for (const k of ORDER) { await new Promise(r => setTimeout(r, 40)); buildStage(k); thumb($('stage-' + k).firstChild, k); }
